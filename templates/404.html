@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}404 Not Found — Aether Academy{% endblock %}
+
+{% block content %}
+<div class="empty-state" style="min-height:60vh;">
+  <div class="empty-icon" style="width:80px;height:80px;font-size:2.2rem;">
+    <i class="bi bi-exclamation-triangle"></i>
+  </div>
+  <div style="font-size:3.5rem;font-weight:800;color:var(--lime);line-height:1;">404</div>
+  <div class="empty-title" style="font-size:1.2rem;">Page Not Found</div>
+  <div class="empty-desc">
+    The page you're looking for doesn't exist or has been moved.
+  </div>
+  <a href="{{ url_for('index') }}" class="btn-lime" id="btn404Home">
+    <i class="bi bi-house-fill"></i> Back to Home
+  </a>
+</div>
+{% endblock %}

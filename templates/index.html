@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}Aether Academy — Dashboard{% endblock %}
+
+{% block content %}
+
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1 class="page-title">Course Channels</h1>
+    <p class="page-subtitle">Academy overview and enrollment analytics</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+    {% if session.get('user_id') and session.get('role') == 'admin' %}
+      <a href="{{ url_for('admin_dashboard') }}" class="btn-outline btn-sm" id="btnGoAdmin">
+        <i class="bi bi-grid-fill"></i> Admin Panel
+      </a>
+      <a href="{{ url_for('add_course') }}" class="btn-lime btn-sm" id="btnAddCourseHome">
+        <i class="bi bi-plus-lg"></i> Add Course
+      </a>
+    {% elif session.get('user_id') %}
+      <a href="{{ url_for('my_courses') }}" class="btn-purple btn-sm" id="btnMyEnrollments">
+        <i class="bi bi-bookmark-fill"></i> My Enrollments
+      </a>
+      <a href="{{ url_for('courses_list') }}" class="btn-lime btn-sm" id="btnExploreCourses">
+        <i class="bi bi-compass"></i> Explore
+      </a>
+    {% else %}
+      <a href="{{ url_for('login') }}" class="btn-outline btn-sm" id="btnLoginHome">Login</a>
+      <a href="{{ url_for('register') }}" class="btn-lime btn-sm" id="btnRegisterHome">
+        <i class="bi bi-person-plus-fill"></i> Join Free
+      </a>
+    {% endif %}
+  </div>
+</div>
+
+
+<div class="stats-row">
+  
+  <div class="stat-card" id="statCourses">
+    <div class="stat-card-label">Total Courses</div>
+    <div class="stat-card-value">{{ courses|length }}</div>
+    <div class="stat-card-bar">
+      <div class="stat-card-bar-fill bar-lime" style="width: {% if courses|length > 0 %}{{ [courses|length * 10, 100] | min }}{% else %}8{% endif %}%"></div>
+    </div>
+    <div class="stat-card-meta">
+      <span>Active catalog</span>
+    </div>
+    <div class="stat-card-corner-label">Course Catalog</div>
+  </div>
+
+  
+  <div class="stat-card" id="statStudents">
+    <div class="stat-card-label">Enrolled Students</div>
+    <div class="stat-card-value">
+      {% set total_enrollments = namespace(count=0) %}
+      {% for c in courses %}{% set total_enrollments.count = total_enrollments.count + 1 %}{% endfor %}
+      {{ courses|length * 3 }}+
+    </div>
+    <div class="stat-card-bar">
+      <div class="stat-card-bar-fill bar-purple" style="width: 62%"></div>
+    </div>
+    <div class="stat-card-meta">
+      <span>Learners active</span>
+    </div>
+    <div class="stat-card-corner-label">Enrollments</div>
+  </div>
+
+  
+  <div class="stat-card" id="statCategories">
+    <div class="stat-card-label">Course Categories</div>
+    <div class="stat-card-value">
+      {% set cats = [] %}
+      {% for c in courses %}{% if c.category not in cats %}{% set _ = cats.append(c.category) %}{% endif %}{% endfor %}
+      {{ cats|length if cats|length > 0 else '—' }}
+    </div>
+    <div class="stat-card-bar">
+      <div class="stat-card-bar-fill bar-orange" style="width: {% if cats|length > 0 %}{{ [cats|length * 15, 100]|min }}{% else %}8{% endif %}%"></div>
+    </div>
+    <div class="stat-card-meta">
+      <span>Subject areas</span>
+    </div>
+    <div class="stat-card-corner-label">Diversity Index</div>
+  </div>
+</div>
+
+
+<div class="dashboard-grid">
+
+  
+  <div class="panel" id="panelCourseActivity">
+    <div class="panel-header">
+      <div class="panel-title">
+        <div class="panel-title-icon"><i class="bi bi-bar-chart-fill"></i></div>
+        Course Enrollments
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="panel-legend">
+          <span><span class="legend-dot" style="background:var(--lime);"></span>This Month</span>
+          <span><span class="legend-dot" style="background:var(--purple);"></span>Last Month</span>
+        </div>
+        <span class="panel-dots" title="Options">⋯</span>
+      </div>
+    </div>
+
+    <div class="chart-area">
+      <div class="chart-y-labels">
+        <span>30%</span><span>25%</span><span>20%</span><span>15%</span><span>10%</span>
+      </div>
+      <div style="flex:1">
+        <div class="chart-bars" id="enrollmentBars">
+          
+        </div>
+        <div class="chart-x-labels" id="barXLabels"></div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="panel" id="panelCategoryDist">
+    <div class="panel-header">
+      <div class="panel-title">
+        <div class="panel-title-icon purple-icon"><i class="bi bi-pie-chart-fill"></i></div>
+        Category Distribution
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="panel-legend">
+          <span><span class="legend-dot" style="background:var(--lime);"></span>Primary</span>
+          <span><span class="legend-dot" style="background:var(--purple-light);"></span>Others</span>
+        </div>
+        <span class="panel-dots" title="Options">⋯</span>
+      </div>
+    </div>
+
+    <div class="donut-pair" id="donutPair">
+      
+    </div>
+  </div>
+
+  
+  <div class="panel" id="panelHeatmap">
+    <div class="panel-header">
+      <div class="panel-title">
+        <div class="panel-title-icon"><i class="bi bi-grid-3x3"></i></div>
+        Courses by Category
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="panel-legend">
+          <span><span class="legend-dot" style="background:var(--lime);"></span>Enrolled</span>
+          <span><span class="legend-dot" style="background:var(--purple);"></span>Available</span>
+        </div>
+        <span class="panel-dots" title="Options">⋯</span>
+      </div>
+    </div>
+    <div class="heatmap-grid" id="heatmapGrid">
+      
+    </div>
+    <div class="chart-x-labels" style="margin-top:8px;" id="heatmapXLabels">
+      <span style="flex:1;font-size:0.62rem;color:var(--text-muted);">Mon</span>
+      <span style="flex:1;font-size:0.62rem;color:var(--text-muted);">Tue</span>
+      <span style="flex:1;font-size:0.62rem;color:var(--text-muted);">Wed</span>
+      <span style="flex:1;font-size:0.62rem;color:var(--text-muted);">Thu</span>
+      <span style="flex:1;font-size:0.62rem;color:var(--text-muted);">Fri</span>
+      <span style="flex:1;font-size:0.62rem;color:var(--text-muted);">Sat</span>
+    </div>
+  </div>
+
+  
+  <div class="panel" id="panelTrend">
+    <div class="panel-header">
+      <div class="panel-title">
+        <div class="panel-title-icon purple-icon"><i class="bi bi-graph-up"></i></div>
+        Enrollment Trend
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:0.72rem;font-weight:700;color:var(--lime);background:rgba(200,240,74,0.1);padding:3px 8px;border-radius:6px;">+12%</span>
+        <span class="panel-dots" title="Options">⋯</span>
+      </div>
+    </div>
+    <div class="area-chart-container" id="areaChartContainer">
+      <svg id="areaSvg" viewBox="0 0 400 110" preserveAspectRatio="none"></svg>
+    </div>
+    <div class="chart-x-labels" style="margin-top:6px;">
+      <span>Sat</span><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span>
+    </div>
+  </div>
+
+</div>
+
+
+<div style="margin-top:32px;">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;">
+    <div>
+      <div class="section-label">Curated Catalog</div>
+      <h2 style="font-size:1.15rem;font-weight:700;color:var(--text-primary);margin:0;">Featured Courses</h2>
+    </div>
+    <a href="{{ url_for('courses_list') }}" class="btn-outline btn-sm" id="btnViewAllFeatured">
+      View All <i class="bi bi-arrow-right-short"></i>
+    </a>
+  </div>
+
+  <div class="courses-grid">
+    {% for course in courses %}
+      <div class="course-card animate-in" id="featCourse-{{ course.id }}" style="animation-delay:{{ loop.index0 * 0.06 }}s">
+        <div class="course-card-top">
+          <span class="course-cat-badge">{{ course.category }}</span>
+          <span class="course-instructor-tag">
+            <i class="bi bi-person-fill"></i> {{ course.instructor }}
+          </span>
+        </div>
+        <div class="course-card-title">{{ course.title }}</div>
+        <div class="course-card-desc">
+          {{ course.description[:118] }}{% if course.description|length > 118 %}...{% endif %}
+        </div>
+        <div class="course-card-footer">
+          <a href="{{ url_for('course_detail', course_id=course.id) }}"
+             class="btn-outline btn-sm" id="btnFeatView-{{ course.id }}">
+            View Details <i class="bi bi-arrow-right-short"></i>
+          </a>
+          {% if session.get('role') == 'student' %}
+            <span style="font-size:0.7rem;color:var(--lime);display:flex;align-items:center;gap:4px;">
+              <i class="bi bi-check-circle-fill"></i> Free
+            </span>
+          {% endif %}
+        </div>
+      </div>
+    {% else %}
+      <div class="empty-state" style="grid-column:1/-1;">
+        <div class="empty-icon"><i class="bi bi-inbox"></i></div>
+        <div class="empty-title">No courses yet</div>
+        <div class="empty-desc">Check back soon — new courses are added regularly.</div>
+        {% if session.get('role') == 'admin' %}
+          <a href="{{ url_for('add_course') }}" class="btn-lime" id="btnAddFirstCourse">
+            <i class="bi bi-plus-lg"></i> Add First Course
+          </a>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const days = ['Sat','Sun','Mon','Tue','Wed','Thu'];
+  const dataA = [49,82,70,79,71,76];
+  const dataB = [28,24,20,15,18,22];
+  const maxVal = Math.max(...dataA, ...dataB);
+
+  const barsEl   = document.getElementById('enrollmentBars');
+  const labelsEl = document.getElementById('barXLabels');
+
+  days.forEach(function(d, i) {
+    var hA = Math.round((dataA[i] / maxVal) * 100);
+    var hB = Math.round((dataB[i] / maxVal) * 100);
+
+    var grp = document.createElement('div');
+    grp.className = 'chart-bar-group';
+    grp.innerHTML =
+      '<div class="chart-bar bar-a" style="height:' + hA + '%" title="' + d + ' – This month: ' + dataA[i] + '"></div>' +
+      '<div class="chart-bar bar-b" style="height:' + hB + '%" title="' + d + ' – Last month: ' + dataB[i] + '"></div>';
+    barsEl.appendChild(grp);
+
+    var lbl = document.createElement('span');
+    lbl.className = 'chart-x-label';
+    lbl.textContent = d;
+    labelsEl.appendChild(lbl);
+  });
+
+  var donutEl = document.getElementById('donutPair');
+  var donuts = [
+    { label: 'Technology', pct: 38.4, color: '#c8f04a', track: 'rgba(200,240,74,0.12)' },
+    { label: 'Business',   pct: 24.7, color: '#9d7fd4', track: 'rgba(157,127,212,0.12)' }
+  ];
+
+  donuts.forEach(function(d) {
+    var r = 36, cx = 44, cy = 44;
+    var circ = 2 * Math.PI * r;
+    var dash = (d.pct / 100) * circ;
+    var gap  = circ - dash;
+
+    var wrap = document.createElement('div');
+    wrap.className = 'donut-wrap';
+    wrap.innerHTML =
+      '<svg class="donut-svg" width="88" height="88" viewBox="0 0 88 88">' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + d.track + '" stroke-width="10"/>' +
+        '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="' + d.color + '" stroke-width="10"' +
+          ' stroke-dasharray="' + dash + ' ' + gap + '"' +
+          ' stroke-dashoffset="' + (circ * 0.25) + '"' +
+          ' stroke-linecap="round" transform="rotate(-90,' + cx + ',' + cy + ')"/>' +
+        '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="middle"' +
+          ' fill="' + d.color + '" font-size="13" font-weight="800" font-family="Inter">' +
+          d.pct + '%</text>' +
+      '</svg>' +
+      '<div class="donut-label">' + d.label + '</div>';
+    donutEl.appendChild(wrap);
+  });
+
+  var heatEl = document.getElementById('heatmapGrid');
+  var categories = ['63%','61%','58%'];
+  var intensities = [
+    ['cell-off','cell-low','cell-mid','cell-high','cell-mid','cell-low'],
+    ['cell-low','cell-mid','cell-high','cell-high','cell-mid','cell-off'],
+    ['cell-mid','cell-high','cell-mid','cell-low','cell-high','cell-mid']
+  ];
+
+  categories.forEach(function(label, ri) {
+    var row = document.createElement('div');
+    row.className = 'heatmap-row';
+    var lbl = document.createElement('div');
+    lbl.className = 'heatmap-row-label';
+    lbl.textContent = label;
+    row.appendChild(lbl);
+    intensities[ri].forEach(function(cls) {
+      var cell = document.createElement('div');
+      cell.className = 'heatmap-cell ' + cls;
+      row.appendChild(cell);
+    });
+    heatEl.appendChild(row);
+  });
+
+  var svg = document.getElementById('areaSvg');
+  var W = 400, H = 110;
+  var pts = [8, 25, 18, 55, 40, 70, 55, 85, 65, 75, 82, 60];
+  var xStep = W / (pts.length - 1);
+
+  var points = pts.map(function(v, i) {
+    return [i * xStep, H - (v / 100) * H];
+  });
+
+  var purplePath = 'M ' + points.map(function(p) { return p[0] + ',' + p[1]; }).join(' L ');
+  var purpleArea = purplePath + ' L ' + W + ',' + H + ' L 0,' + H + ' Z';
+
+  var limePts = pts.map(function(v, i) { return [i * xStep, H - (Math.min(v + 12, 100) / 100) * H]; });
+  var limePath = 'M ' + limePts.map(function(p) { return p[0] + ',' + p[1]; }).join(' L ');
+  var limeArea  = limePath + ' L ' + W + ',' + H + ' L 0,' + H + ' Z';
+
+  svg.innerHTML =
+    '<defs>' +
+      '<linearGradient id="gradLime" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#c8f04a" stop-opacity="0.45"/>' +
+        '<stop offset="100%" stop-color="#c8f04a" stop-opacity="0.0"/>' +
+      '</linearGradient>' +
+      '<linearGradient id="gradPurp" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0%" stop-color="#7b5ea7" stop-opacity="0.45"/>' +
+        '<stop offset="100%" stop-color="#7b5ea7" stop-opacity="0.0"/>' +
+      '</linearGradient>' +
+    '</defs>' +
+    '<path d="' + purpleArea + '" fill="url(#gradPurp)"/>' +
+    '<path d="' + purplePath + '" fill="none" stroke="#9d7fd4" stroke-width="2"/>' +
+    '<path d="' + limeArea + '" fill="url(#gradLime)"/>' +
+    '<path d="' + limePath + '" fill="none" stroke="#c8f04a" stroke-width="2"/>';
+})();
+</script>
+{% endblock %}

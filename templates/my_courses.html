@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}My Enrollments — Aether Academy{% endblock %}
+
+{% block content %}
+
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1 class="page-title">My Enrollments</h1>
+    <p class="page-subtitle">Track and manage your current learning schedule</p>
+  </div>
+  <a href="{{ url_for('courses_list') }}" class="btn-lime" id="btnDiscoverMore">
+    <i class="bi bi-compass"></i> Discover More
+  </a>
+</div>
+
+
+<div class="stats-row" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr));margin-bottom:24px;">
+  <div class="stat-card">
+    <div class="stat-card-label">Courses Enrolled</div>
+    <div class="stat-card-value">{{ courses|length }}</div>
+    <div class="stat-card-bar">
+      <div class="stat-card-bar-fill bar-lime" style="width:{{ [courses|length * 15, 100]|min }}%"></div>
+    </div>
+    <div class="stat-card-meta"><span>Active enrollments</span></div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-card-label">Completion Rate</div>
+    <div class="stat-card-value">—</div>
+    <div class="stat-card-bar">
+      <div class="stat-card-bar-fill bar-purple" style="width:0%"></div>
+    </div>
+    <div class="stat-card-meta"><span>In progress</span></div>
+  </div>
+</div>
+
+
+<div class="courses-grid" id="enrolledCoursesGrid">
+  {% for course in courses %}
+    <div class="course-card animate-in" id="enrolledCard-{{ course.id }}"
+         style="animation-delay:{{ loop.index0 * 0.06 }}s">
+      <div class="course-card-top">
+        <span class="course-cat-badge">{{ course.category }}</span>
+        <span class="badge-enrolled">
+          <i class="bi bi-check-circle-fill"></i> Enrolled
+        </span>
+      </div>
+
+      <div class="course-card-title">{{ course.title }}</div>
+
+      <div class="course-card-desc">
+        {{ course.description[:120] }}{% if course.description|length > 120 %}...{% endif %}
+      </div>
+
+      <div class="enrolled-date">
+        <i class="bi bi-calendar3"></i>
+        Enrolled {{ course.enrolled_at[:10] }}
+        &nbsp;·&nbsp;
+        <i class="bi bi-person-fill"></i>
+        {{ course.instructor }}
+      </div>
+
+      <div class="course-card-footer">
+        <a href="{{ url_for('course_detail', course_id=course.id) }}"
+           class="btn-lime btn-sm" id="btnGoToCourse-{{ course.id }}">
+          Enter Course
+        </a>
+        <form method="POST" action="{{ url_for('unenroll', course_id=course.id) }}"
+              style="margin:0;" id="unenrollForm-{{ course.id }}">
+          <button type="submit"
+                  class="btn-danger-outline btn-sm"
+                  onclick="return confirm('Unenroll from {{ course.title }}?')"
+                  id="btnUnenrollCard-{{ course.id }}"
+                  title="Unenroll">
+            <i class="bi bi-trash"></i>
+          </button>
+        </form>
+      </div>
+    </div>
+
+  {% else %}
+    <div class="empty-state" style="grid-column:1/-1;" id="enrolledEmptyState">
+      <div class="empty-icon"><i class="bi bi-journal-x"></i></div>
+      <div class="empty-title">You haven't enrolled in any courses yet</div>
+      <div class="empty-desc">
+        Explore our catalog to find courses you are passionate about and enroll for free.
+      </div>
+      <a href="{{ url_for('courses_list') }}" class="btn-lime" id="btnDiscoverFromEmpty">
+        <i class="bi bi-compass"></i> Discover Courses
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

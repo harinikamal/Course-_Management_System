@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account — Aether Academy{% endblock %}
+
+{% block full_page %}
+
+<div class="auth-wrap">
+  <div class="auth-card animate-in">
+
+    
+    <div class="auth-logo">
+      <div class="auth-logo-icon"><i class="bi bi-lightning-fill"></i></div>
+      <div class="auth-logo-text">Aether<span>Academy</span></div>
+    </div>
+
+    <h1 class="auth-heading">Create Your Account</h1>
+    <p class="auth-subheading">Join Aether Academy and start learning for free</p>
+
+    
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="auth-alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>{{ message }}</span>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="POST" action="{{ url_for('register') }}" novalidate id="registerForm">
+
+      <div class="form-field">
+        <label for="name">Full Name</label>
+        <input type="text" id="name" name="name"
+               placeholder="Harini"
+               value="{{ form_data.name or '' }}"
+               class="{% if errors.name %}field-invalid{% endif %}"
+               autocomplete="name"
+               required>
+        {% if errors.name %}
+          <div class="field-error"><i class="bi bi-exclamation-circle-fill"></i> {{ errors.name }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-field">
+        <label for="email">Email Address</label>
+        <input type="email" id="email" name="email"
+               placeholder="harini@example.com"
+               value="{{ form_data.email or '' }}"
+               class="{% if errors.email %}field-invalid{% endif %}"
+               autocomplete="email"
+               required>
+        {% if errors.email %}
+          <div class="field-error"><i class="bi bi-exclamation-circle-fill"></i> {{ errors.email }}</div>
+        {% endif %}
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password"
+               placeholder="At least 6 characters"
+               class="{% if errors.password %}field-invalid{% endif %}"
+               autocomplete="new-password"
+               required>
+        {% if errors.password %}
+          <div class="field-error"><i class="bi bi-exclamation-circle-fill"></i> {{ errors.password }}</div>
+        {% else %}
+          <div style="font-size:0.72rem;color:var(--text-muted);margin-top:5px;">
+            Minimum 6 characters required
+          </div>
+        {% endif %}
+      </div>
+
+      <div class="form-field">
+        <label for="role">I want to register as</label>
+        <select id="role" name="role"
+                class="{% if errors.role %}field-invalid{% endif %}"
+                required>
+          <option value="student" {% if form_data.role == 'student' or not form_data.role %}selected{% endif %}>
+            Student (Default)
+          </option>
+          <option value="admin" {% if form_data.role == 'admin' %}selected{% endif %}>
+            Administrator
+          </option>
+        </select>
+        {% if errors.role %}
+          <div class="field-error"><i class="bi bi-exclamation-circle-fill"></i> {{ errors.role }}</div>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn-lime"
+              style="width:100%;justify-content:center;padding:12px;font-size:0.88rem;margin-top:4px;"
+              id="btnRegisterSubmit">
+        <i class="bi bi-person-plus-fill"></i> Create Account
+      </button>
+    </form>
+
+    <div class="auth-divider"></div>
+
+    <div class="auth-footer">
+      Already have an account?
+      <a href="{{ url_for('login') }}" id="linkLoginRedirect">Sign in here</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

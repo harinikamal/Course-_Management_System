@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Courses — Aether Academy{% endblock %}
+
+{% block content %}
+
+
+<div class="page-header">
+  <div class="page-header-left">
+    <h1 class="page-title">Academic Catalog</h1>
+    <p class="page-subtitle">Discover your next interest and start learning today</p>
+  </div>
+</div>
+
+
+<div class="catalog-toolbar">
+  <form method="GET" action="{{ url_for('courses_list') }}" id="coursesSearchForm"
+        style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;flex:1;">
+
+    <div class="catalog-search">
+      <span class="catalog-search-icon"><i class="bi bi-search"></i></span>
+      <input type="text" name="search"
+             placeholder="Search by title, instructor..."
+             value="{{ query or '' }}"
+             id="inputSearch">
+    </div>
+
+    <div class="catalog-select">
+      <select name="category" onchange="this.form.submit()" id="selectCategory">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat.category }}"
+            {% if category_filter == cat.category %}selected{% endif %}>
+            {{ cat.category }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <button type="submit" class="btn-lime btn-sm" id="btnSearchSubmit">
+      <i class="bi bi-search"></i> Search
+    </button>
+
+    {% if query or category_filter %}
+      <a href="{{ url_for('courses_list') }}" class="btn-outline btn-sm" id="btnClearSearch">
+        <i class="bi bi-x-circle"></i> Clear
+      </a>
+    {% endif %}
+  </form>
+
+  <div style="font-size:0.78rem;color:var(--text-muted);white-space:nowrap;">
+    {{ courses|length }} course{% if courses|length != 1 %}s{% endif %} found
+  </div>
+</div>
+
+
+<div class="courses-grid" id="coursesGrid">
+  {% for course in courses %}
+    <div class="course-card animate-in" id="courseCard-{{ course.id }}"
+         style="animation-delay:{{ loop.index0 * 0.05 }}s">
+      <div class="course-card-top">
+        <span class="course-cat-badge">{{ course.category }}</span>
+        <span class="course-instructor-tag">
+          <i class="bi bi-person-fill"></i> {{ course.instructor }}
+        </span>
+      </div>
+
+      <div class="course-card-title">{{ course.title }}</div>
+
+      <div class="course-card-desc">
+        {{ course.description[:130] }}{% if course.description|length > 130 %}...{% endif %}
+      </div>
+
+      <div class="course-card-footer">
+        <a href="{{ url_for('course_detail', course_id=course.id) }}"
+           class="btn-outline btn-sm" id="btnViewDetails-{{ course.id }}">
+          View Details <i class="bi bi-arrow-right-short"></i>
+        </a>
+        <span style="font-size:0.7rem;color:#6dde9a;display:flex;align-items:center;gap:3px;">
+          <i class="bi bi-patch-check-fill"></i> Free
+        </span>
+      </div>
+    </div>
+
+  {% else %}
+    
+    <div class="empty-state" style="grid-column:1/-1;" id="coursesEmptyState">
+      <div class="empty-icon"><i class="bi bi-search"></i></div>
+      <div class="empty-title">No Courses Found</div>
+      <div class="empty-desc">
+        We couldn't find courses matching your search. Try resetting your filters.
+      </div>
+      <a href="{{ url_for('courses_list') }}" class="btn-lime" id="btnResetFilters">
+        Reset Filters
+      </a>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

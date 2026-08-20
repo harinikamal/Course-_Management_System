@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Aether Academy — Premium Course Management System for students and administrators.">
+  <title>{% block title %}Aether Academy{% endblock %}</title>
+
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+
+  
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+{% block full_page %}
+
+<div class="app-shell">
+
+  
+  <div class="mobile-overlay" id="mobileOverlay" onclick="closeSidebar()"></div>
+
+  
+  <aside class="sidebar" id="sidebar" role="navigation" aria-label="Primary navigation">
+
+    
+    <a href="{{ url_for('index') }}" class="sidebar-logo" title="Aether Academy" id="sidebarLogo">
+      <i class="bi bi-lightning-fill"></i>
+    </a>
+
+    
+    <nav class="sidebar-nav">
+      <a href="{{ url_for('index') }}"
+         class="sidebar-link {% if request.path == url_for('index') %}active{% endif %}"
+         data-tip="Home" id="sidebarHome">
+        <i class="bi bi-house-fill"></i>
+      </a>
+
+      <a href="{{ url_for('courses_list') }}"
+         class="sidebar-link {% if request.path == url_for('courses_list') %}active{% endif %}"
+         data-tip="Browse Courses" id="sidebarCourses">
+        <i class="bi bi-journal-richtext"></i>
+      </a>
+
+      {% if session.get('user_id') and session.get('role') == 'student' %}
+        <a href="{{ url_for('my_courses') }}"
+           class="sidebar-link {% if request.path == url_for('my_courses') %}active{% endif %}"
+           data-tip="My Enrollments" id="sidebarMyCourses">
+          <i class="bi bi-bookmark-fill"></i>
+        </a>
+      {% endif %}
+
+      {% if session.get('user_id') and session.get('role') == 'admin' %}
+        <a href="{{ url_for('admin_dashboard') }}"
+           class="sidebar-link {% if request.path == url_for('admin_dashboard') %}active{% endif %}"
+           data-tip="Admin Dashboard" id="sidebarAdmin">
+          <i class="bi bi-grid-fill"></i>
+        </a>
+      {% endif %}
+    </nav>
+
+    
+    <div class="sidebar-bottom">
+      {% if session.get('user_id') %}
+        <a href="{{ url_for('logout') }}" class="sidebar-link" data-tip="Logout" id="sidebarLogout">
+          <i class="bi bi-box-arrow-left"></i>
+        </a>
+        <div class="sidebar-avatar" title="{{ session.get('user_name', 'User') }}">
+          {{ session.get('user_name', 'U')[0] | upper }}
+        </div>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="sidebar-link" data-tip="Login" id="sidebarLogin">
+          <i class="bi bi-person-fill"></i>
+        </a>
+      {% endif %}
+    </div>
+  </aside>
+
+  
+  <header class="topbar" id="topbar" role="banner">
+
+    
+    <button class="mobile-menu-btn" onclick="openSidebar()" aria-label="Open menu" id="mobileMenuBtn">
+      <i class="bi bi-list"></i>
+    </button>
+
+    
+    <div class="topbar-search" id="topbarSearch">
+      <span class="topbar-search-icon"><i class="bi bi-search"></i></span>
+      <input type="text" placeholder="Start Search Here..." id="globalSearchInput"
+             onkeydown="if(event.key==='Enter'&&this.value.trim())window.location='{{ url_for('courses_list') }}?search='+encodeURIComponent(this.value.trim())">
+    </div>
+
+    
+    <div class="topbar-actions">
+      
+      <div class="topbar-pill" id="topbarDatePill">
+        <span class="tp-dot"></span>
+        <span id="topbarDate"></span>
+      </div>
+
+      {% if session.get('user_id') %}
+        
+        <div class="topbar-pill {% if session.get('role') == 'admin' %}{% else %}purple-pill{% endif %}" id="topbarRoleBadge">
+          <span class="tp-dot"></span>
+          {{ session.get('role') | capitalize }}
+        </div>
+
+        
+        <a href="#" class="topbar-btn" id="topbarNotify" title="Notifications">
+          <i class="bi bi-bell"></i>
+        </a>
+
+        
+        <div class="topbar-avatar" title="{{ session.get('user_name', 'User') }}" id="topbarAvatar">
+          {{ session.get('user_name', 'U')[0] | upper }}
+        </div>
+      {% else %}
+        <a href="{{ url_for('login') }}" class="btn-outline btn-sm" id="topbarLogin">Login</a>
+        <a href="{{ url_for('register') }}" class="btn-lime btn-sm" id="topbarRegister">Register</a>
+      {% endif %}
+    </div>
+  </header>
+
+  
+  <main class="main-content animate-in" id="mainContent">
+    {% block content %}{% endblock %}
+  </main>
+
+</div>
+
+
+<div class="flash-stack" id="flashStack">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      {% for category, message in messages %}
+        {% set icon_map = {'success': 'check-circle-fill', 'danger': 'exclamation-triangle-fill', 'warning': 'exclamation-circle-fill', 'info': 'info-circle-fill'} %}
+        <div class="flash-item flash-{{ category }}" id="flash-{{ loop.index }}" role="alert">
+          <i class="bi bi-{{ icon_map.get(category, 'info-circle-fill') }} flash-icon {{ category }}"></i>
+          <span>{{ message }}</span>
+          <button class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">
+            <i class="bi bi-x"></i>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  {% endwith %}
+</div>
+{% endblock %}
+
+<script>
+  (function() {
+    const el = document.getElementById('topbarDate');
+    if (el) {
+      const d = new Date();
+      el.textContent = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+  })();
+
+  function openSidebar() {
+    document.getElementById('sidebar').classList.add('mobile-open');
+    document.getElementById('mobileOverlay').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSidebar() {
+    document.getElementById('sidebar').classList.remove('mobile-open');
+    document.getElementById('mobileOverlay').classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  document.querySelectorAll('.flash-item').forEach(function(el) {
+    setTimeout(function() {
+      el.style.transition = 'opacity 0.35s';
+      el.style.opacity = '0';
+      setTimeout(function() { el.remove(); }, 380);
+    }, 5000);
+  });
+</script>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

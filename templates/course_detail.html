@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}{{ course.title }} — Aether Academy{% endblock %}
+
+{% block content %}
+
+
+<div class="breadcrumb-trail">
+  <a href="{{ url_for('courses_list') }}">Courses</a>
+  <span class="sep">/</span>
+  <span class="current">{{ course.title }}</span>
+</div>
+
+
+<div class="detail-grid">
+
+  
+  <div>
+    
+    <div class="panel animate-in" style="margin-bottom:18px;">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px;">
+        <span class="course-cat-badge">{{ course.category }}</span>
+        <span style="font-size:0.75rem;color:var(--text-muted);display:flex;align-items:center;gap:5px;">
+          <i class="bi bi-person-badge-fill"></i> {{ course.instructor }}
+        </span>
+      </div>
+
+      <h1 style="font-size:1.6rem;font-weight:800;color:var(--text-primary);margin-bottom:22px;line-height:1.25;">
+        {{ course.title }}
+      </h1>
+
+      <div style="border-top:1px solid var(--border);padding-top:18px;margin-bottom:18px;">
+        <div class="section-label">Course Description</div>
+        <p style="font-size:0.85rem;color:var(--text-secondary);line-height:1.75;margin:0;">
+          {{ course.description }}
+        </p>
+      </div>
+
+      
+      <div>
+        <div class="section-label" style="margin-bottom:12px;">Key Learning Outcomes</div>
+        <div class="outcome-grid">
+          <div class="outcome-item">
+            <div class="outcome-check"><i class="bi bi-check"></i></div>
+            <span>Master core principles and foundational concepts of the subject.</span>
+          </div>
+          <div class="outcome-item">
+            <div class="outcome-check"><i class="bi bi-check"></i></div>
+            <span>Build production-ready portfolio projects for your resume.</span>
+          </div>
+          <div class="outcome-item">
+            <div class="outcome-check"><i class="bi bi-check"></i></div>
+            <span>Engage in practical, self-guided capstone assignments.</span>
+          </div>
+          <div class="outcome-item">
+            <div class="outcome-check"><i class="bi bi-check"></i></div>
+            <span>Prepare for industry-recognized certification benchmarks.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  
+  <div>
+    <div class="enroll-sidebar-card animate-in">
+      <div class="enroll-sidebar-icon">
+        <i class="bi bi-mortarboard"></i>
+      </div>
+
+      <h2 style="font-size:1rem;font-weight:700;color:var(--text-primary);text-align:center;margin-bottom:16px;">
+        Registration Status
+      </h2>
+
+      
+      <div class="enroll-meta-row">
+        <span class="enroll-meta-label">Tuition Fee</span>
+        <span class="enroll-meta-value free"><i class="bi bi-patch-check-fill"></i> Free</span>
+      </div>
+      <div class="enroll-meta-row">
+        <span class="enroll-meta-label">Format</span>
+        <span class="enroll-meta-value">Self-Paced</span>
+      </div>
+      <div class="enroll-meta-row" style="border-bottom:none;">
+        <span class="enroll-meta-label">Category</span>
+        <span class="enroll-meta-value">{{ course.category }}</span>
+      </div>
+
+      <div style="margin-top:20px;display:flex;flex-direction:column;gap:10px;">
+        {% if session.get('user_id') %}
+          {% if session.get('role') == 'student' %}
+            {% if is_enrolled %}
+              
+              <div style="background:rgba(109,222,154,0.08);border:1px solid rgba(109,222,154,0.2);border-radius:10px;padding:12px 14px;font-size:0.8rem;color:#6dde9a;display:flex;align-items:center;gap:8px;margin-bottom:2px;"
+                   id="alreadyEnrolledAlert">
+                <i class="bi bi-check-circle-fill"></i> Enrolled in this course
+              </div>
+              <a href="{{ url_for('my_courses') }}" class="btn-lime" id="btnGoToDashboard"
+                 style="justify-content:center;">
+                <i class="bi bi-bookmark-fill"></i> My Enrollments
+              </a>
+              <form method="POST" action="{{ url_for('unenroll', course_id=course.id) }}" id="unenrollForm">
+                <button type="submit" class="btn-danger-outline" style="width:100%;justify-content:center;"
+                        onclick="return confirm('Unenroll from this course?')"
+                        id="btnUnenrollDetail">
+                  <i class="bi bi-trash-fill"></i> Unenroll
+                </button>
+              </form>
+            {% else %}
+              
+              <form method="POST" action="{{ url_for('enroll', course_id=course.id) }}" id="enrollForm">
+                <button type="submit" class="btn-lime" style="width:100%;justify-content:center;"
+                        id="btnEnrollSubmit">
+                  <i class="bi bi-plus-circle-fill"></i> Enroll in Course
+                </button>
+              </form>
+            {% endif %}
+          {% else %}
+            
+            <span class="badge-admin" style="text-align:center;padding:8px;">
+              <i class="bi bi-shield-fill-check"></i> Administrator View
+            </span>
+            <a href="{{ url_for('edit_course', course_id=course.id) }}"
+               class="btn-outline" style="justify-content:center;" id="btnAdminEdit">
+              <i class="bi bi-pencil-square"></i> Edit Course
+            </a>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn-purple" style="justify-content:center;"
+               id="btnAdminReturn">
+              <i class="bi bi-grid-fill"></i> Admin Panel
+            </a>
+          {% endif %}
+        {% else %}
+          
+          <p style="font-size:0.78rem;color:var(--text-secondary);text-align:center;margin:0 0 8px;">
+            Please log in or register to enroll in this course.
+          </p>
+          <a href="{{ url_for('login') }}" class="btn-lime" style="justify-content:center;" id="btnLoginEnroll">
+            <i class="bi bi-box-arrow-in-right"></i> Log In to Enroll
+          </a>
+          <a href="{{ url_for('register') }}" class="btn-outline" style="justify-content:center;" id="btnRegisterEnroll">
+            Create Free Account
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
